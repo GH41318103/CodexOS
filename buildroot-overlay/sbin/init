@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /sbin/codex-init --no-network --no-overlay --codex /bin/sh --

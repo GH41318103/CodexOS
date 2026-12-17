@@ -1,0 +1,65 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build codex-init",
+            "type": "process",
+            "command": "C:/mingw64/bin/g++.exe",
+            "args": [
+                "-std=c++17",
+                "-O2",
+                "-Wall",
+                "-Wextra",
+                "-Wpedantic",
+                "-I${workspaceFolder}/include",
+                "${workspaceFolder}/src/main.cpp",
+                "${workspaceFolder}/src/config.cpp",
+                "${workspaceFolder}/src/codex_init.cpp",
+                "-o",
+                "${workspaceFolder}/codex-init.exe"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": "$gcc",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
+        },
+        {
+            "label": "Build config tests",
+            "type": "process",
+            "command": "C:/mingw64/bin/g++.exe",
+            "args": [
+                "-std=c++17",
+                "-O0",
+                "-g",
+                "-Wall",
+                "-Wextra",
+                "-Wpedantic",
+                "-I${workspaceFolder}/include",
+                "${workspaceFolder}/tests/config_test.cpp",
+                "${workspaceFolder}/src/config.cpp",
+                "-o",
+                "${workspaceFolder}/tests/config_test.exe"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": "$gcc",
+            "group": "test"
+        },
+        {
+            "label": "Run config tests",
+            "type": "process",
+            "command": "${workspaceFolder}/tests/config_test.exe",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "Build config tests",
+            "problemMatcher": [],
+            "group": "test"
+        }
+    ]
+}
