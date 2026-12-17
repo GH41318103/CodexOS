@@ -78,3 +78,6 @@ python3 /mnt/d/1/scripts/boot_qemu.py bzImage rootfs.ext2
 
 驗證腳本會等待 `/bin/sh` prompt，執行 `ps`，確認 PID 1 是
 `/sbin/codex-init`，再以 `poweroff -f` 結束 QEMU。
+
+<img width="1920" height="1073" alt="{CA402111-80D9-4C4F-9CD7-FD5EC350C644}" src="https://github.com/user-attachments/assets/208f25f0-2679-4afd-85c2-f5ea48d95afc" />
+
