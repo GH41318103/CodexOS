@@ -40,15 +40,22 @@ ParseResult parse_arguments(const std::vector<std::string>& arguments) {
                 << "Usage: codex-init [options] -- [codex arguments]\n"
                 << "  --base-dir DIR       Mounted BaseOS directory\n"
                 << "  --toolchain-dir DIR  Mounted Toolchain directory\n"
+                << "  --base-device DEV    Read-only BaseOS SquashFS device\n"
+                << "  --toolchain-device DEV\n"
+                << "                       Read-only Toolchain SquashFS device\n"
                 << "  --upper-dir DIR      Overlay upper directory\n"
                 << "  --work-dir DIR       Overlay work directory\n"
                 << "  --overlay-root DIR   Overlay mount target (default /)\n"
                 << "  --interface NAME     Network interface (default eth0)\n"
                 << "  --dhcp-command PATH  DHCP client executable\n"
                 << "  --codex PATH         Codex executable\n"
+                << "  --workspace-dir DIR  Host workspace mount target\n"
+                << "  --workspace-tag TAG  VirtIO 9P mount tag\n"
                 << "  --no-mounts          Skip proc/sys/dev mount setup\n"
                 << "  --no-network         Skip network setup\n"
                 << "  --no-overlay         Skip overlay mount setup\n"
+                << "  --no-layers          Skip BaseOS/Toolchain device mounts\n"
+                << "  --no-workspace       Skip host workspace mount\n"
                 << "  --dry-run            Print actions without changing the system\n";
             result.ok = true;
             return result;
@@ -59,6 +66,10 @@ ParseResult parse_arguments(const std::vector<std::string>& arguments) {
             config.setup_network = false;
         } else if (arg == "--no-overlay") {
             config.setup_overlay = false;
+        } else if (arg == "--no-layers") {
+            config.setup_layers = false;
+        } else if (arg == "--no-workspace") {
+            config.setup_workspace = false;
         } else if (arg == "--dry-run") {
             config.dry_run = true;
         } else if (arg == "--base-dir") {
@@ -69,6 +80,17 @@ ParseResult parse_arguments(const std::vector<std::string>& arguments) {
             if (!take_value(arg, arguments, i, config.toolchain_dir, result.error)) {
                 return result;
             }
+        } else if (arg == "--base-device") {
+            if (!take_value(arg, arguments, i, config.base_device, result.error)) {
+                return result;
+            }
+            config.setup_layers = true;
+        } else if (arg == "--toolchain-device") {
+            if (!take_value(
+                    arg, arguments, i, config.toolchain_device, result.error)) {
+                return result;
+            }
+            config.setup_layers = true;
         } else if (arg == "--upper-dir") {
             if (!take_value(arg, arguments, i, config.upper_dir, result.error)) {
                 return result;
@@ -93,6 +115,18 @@ ParseResult parse_arguments(const std::vector<std::string>& arguments) {
             if (!take_value(arg, arguments, i, config.codex_command, result.error)) {
                 return result;
             }
+        } else if (arg == "--workspace-dir") {
+            if (!take_value(
+                    arg, arguments, i, config.workspace_dir, result.error)) {
+                return result;
+            }
+            config.setup_workspace = true;
+        } else if (arg == "--workspace-tag") {
+            if (!take_value(
+                    arg, arguments, i, config.workspace_tag, result.error)) {
+                return result;
+            }
+            config.setup_workspace = true;
         } else {
             result.error = "unknown option: " + arg;
             return result;

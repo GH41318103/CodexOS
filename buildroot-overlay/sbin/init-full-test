@@ -1,0 +1,11 @@
+#!/bin/sh
+exec /sbin/codex-init \
+  --base-dir /run/codex/base \
+  --toolchain-dir /run/codex/toolchain \
+  --base-device /dev/vdb \
+  --toolchain-device /dev/vdc \
+  --workspace-dir /workspace \
+  --workspace-tag workspace \
+  --no-network \
+  --codex /bin/sh -- -c \
+  'mount; ps; echo CODEX_FULL_INIT_OK; poweroff -f'

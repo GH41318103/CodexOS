@@ -1,5 +1,5 @@
+import argparse
 from pathlib import Path
-import sys
 
 
 def set_config(config: str, key: str, value: str) -> str:
@@ -13,17 +13,39 @@ def set_config(config: str, key: str, value: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def main() -> int:
-    if len(sys.argv) != 2:
-        print(f"Usage: {sys.argv[0]} .config", file=sys.stderr)
-        return 2
+def parse_arguments(arguments: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Apply CodexOS settings to a Buildroot .config"
+    )
+    parser.add_argument("config", type=Path)
+    parser.add_argument(
+        "--overlay",
+        type=Path,
+        default=Path(__file__).resolve().parents[1] / "buildroot-overlay",
+    )
+    parser.add_argument(
+        "--external",
+        type=Path,
+        default=Path(__file__).resolve().parents[1] / "buildroot-external",
+    )
+    return parser.parse_args(arguments)
 
-    path = Path(sys.argv[1])
+
+def main(arguments: list[str] | None = None) -> int:
+    import sys
+
+    args = parse_arguments(sys.argv[1:] if arguments is None else arguments)
+    path = args.config
     config = path.read_text(encoding="utf-8")
     config = set_config(
         config,
         "BR2_ROOTFS_OVERLAY",
-        '"/mnt/d/1/buildroot-overlay"',
+        f'"{args.overlay.resolve()}"',
+    )
+    config = set_config(
+        config,
+        "BR2_EXTERNAL",
+        f'"{args.external.resolve()}"',
     )
     config = set_config(
         config,

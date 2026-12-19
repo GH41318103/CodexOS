@@ -13,6 +13,10 @@ int main() {
         "--interface", "enp0s3",
         "--dhcp-command", "/bin/dhcp",
         "--codex", "/bin/codex",
+        "--base-device", "/dev/vdb",
+        "--toolchain-device", "/dev/vdc",
+        "--workspace-dir", "/workdir",
+        "--workspace-tag", "host-workspace",
         "--no-mounts", "--no-network", "--no-overlay", "--dry-run",
         "--", "--help", "task"
     });
@@ -26,6 +30,12 @@ int main() {
     assert(parsed.config.network_interface == "enp0s3");
     assert(parsed.config.dhcp_command == "/bin/dhcp");
     assert(parsed.config.codex_command == "/bin/codex");
+    assert(parsed.config.base_device == "/dev/vdb");
+    assert(parsed.config.toolchain_device == "/dev/vdc");
+    assert(parsed.config.workspace_dir == "/workdir");
+    assert(parsed.config.workspace_tag == "host-workspace");
+    assert(parsed.config.setup_layers);
+    assert(parsed.config.setup_workspace);
     assert(!parsed.config.setup_mounts);
     assert(!parsed.config.setup_network);
     assert(!parsed.config.setup_overlay);

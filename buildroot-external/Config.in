@@ -1,0 +1,1 @@
+source "$BR2_EXTERNAL_CODEXOS_PATH/package/codex-init/Config.in"

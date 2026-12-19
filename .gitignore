@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+*.o
+codex-init
+tests/config_test

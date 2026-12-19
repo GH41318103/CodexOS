@@ -31,6 +31,13 @@ void signal_handler(int signal_number) {
 }
 
 bool ensure_directory(const std::string& path) {
+    const size_t separator = path.find_last_of('/');
+    if (separator != std::string::npos && separator > 0) {
+        const std::string parent = path.substr(0, separator);
+        if (!ensure_directory(parent)) {
+            return false;
+        }
+    }
     if (mkdir(path.c_str(), 0755) == 0) {
         return true;
     }
@@ -83,6 +90,40 @@ bool setup_mounts(const Config& config) {
         && mount_filesystem("tmpfs", "/run", "tmpfs", MS_NOSUID | MS_NODEV, "mode=0755");
 }
 
+bool setup_layers(const Config& config) {
+    if (!config.setup_layers) {
+        return true;
+    }
+    if (config.base_device.empty() || config.toolchain_device.empty()) {
+        std::cerr << "codex-init: both BaseOS and Toolchain devices are required\n";
+        return false;
+    }
+    return mount_filesystem(
+               config.base_device.c_str(),
+               config.base_dir.c_str(),
+               "squashfs",
+               MS_RDONLY | MS_NOSUID | MS_NODEV,
+               "")
+        && mount_filesystem(
+               config.toolchain_device.c_str(),
+               config.toolchain_dir.c_str(),
+               "squashfs",
+               MS_RDONLY | MS_NOSUID | MS_NODEV,
+               "");
+}
+
+bool setup_workspace(const Config& config) {
+    if (!config.setup_workspace) {
+        return true;
+    }
+    return mount_filesystem(
+        config.workspace_tag.c_str(),
+        config.workspace_dir.c_str(),
+        "9p",
+        MS_NOSUID | MS_NODEV,
+        "trans=virtio,version=9p2000.L");
+}
+
 bool setup_overlay(const Config& config) {
     if (!config.setup_overlay) {
         return true;
@@ -98,7 +139,13 @@ bool setup_overlay(const Config& config) {
         + ",upperdir=" + config.upper_dir
         + ",workdir=" + config.work_dir;
     if (mount("overlay", config.overlay_root.c_str(), "overlay", 0, options.c_str()) == 0) {
-        return true;
+        if (mount(nullptr, config.overlay_root.c_str(), nullptr,
+                  MS_REMOUNT, nullptr) == 0) {
+            return true;
+        }
+        std::cerr << "codex-init: remount overlay at " << config.overlay_root
+                  << ": " << strerror(errno) << "\n";
+        return false;
     }
     std::cerr << "codex-init: mount overlay at " << config.overlay_root
               << ": " << strerror(errno) << "\n";
@@ -189,6 +236,9 @@ int launch_codex(const Config& config) {
         if (setpgid(0, 0) < 0) {
             _exit(127);
         }
+        if (config.setup_workspace && chdir(config.workspace_dir.c_str()) < 0) {
+            _exit(127);
+        }
         std::vector<char*> command;
         command.push_back(const_cast<char*>(config.codex_command.c_str()));
         for (const std::string& argument : config.codex_arguments) {
@@ -236,7 +286,10 @@ int run_init(const Config& config) {
     if (config.dry_run) {
         std::cout << "codex-init: dry run\n"
                   << "  mounts: " << (config.setup_mounts ? "yes" : "no") << "\n"
+                  << "  layers: " << (config.setup_layers ? "yes" : "no") << "\n"
                   << "  overlay: " << (config.setup_overlay ? "yes" : "no") << "\n"
+                  << "  workspace: "
+                  << (config.setup_workspace ? "yes" : "no") << "\n"
                   << "  network: " << (config.setup_network ? "yes" : "no") << "\n"
                   << "  codex: " << config.codex_command << "\n";
         return 0;
@@ -244,7 +297,9 @@ int run_init(const Config& config) {
 #ifdef __linux__
     if (!install_signal_handlers()
         || !setup_mounts(config)
+        || !setup_layers(config)
         || !setup_overlay(config)
+        || !setup_workspace(config)
         || !setup_network(config)) {
         return 1;
     }
